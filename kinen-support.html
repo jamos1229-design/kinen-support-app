@@ -376,21 +376,24 @@
   }
   function tick(){
     if(!setup||!startDateTime)return;
-    var now=new Date(), elapsedMs=Math.max(0,now-startDateTime);
+    var now=new Date();
+    var smokedAll=logs.filter(function(l){return l.outcome==="smoked"});
+    var lastSmokedMs=smokedAll.length?Math.max.apply(null,smokedAll.map(function(l){return new Date(l.timestamp).getTime()})):0;
+    var streakStartMs=Math.max(startDateTime.getTime(),lastSmokedMs);
+    var elapsedMs=Math.max(0,now-streakStartMs);
+    var totalMs=Math.max(0,now-startDateTime);
     var totalSeconds=Math.floor(elapsedMs/1000);
     var days=Math.floor(totalSeconds/86400),hours=Math.floor((totalSeconds%86400)/3600),minutes=Math.floor((totalSeconds%3600)/60),seconds=totalSeconds%60;
     heroDays.textContent=days.toLocaleString("ja-JP");
     heroTime.textContent=[hours,minutes,seconds].map(function(v){return String(v).padStart(2,"0")}).join(":");
     var elapsedDays=elapsedMs/86400000;
     var smoked=logs.filter(function(l){return l.outcome==="smoked"});
-    var avoided=Math.max(0,elapsedDays*setup.dailyCigs-smoked.length);
+    var avoided=Math.max(0,(totalMs/86400000)*setup.dailyCigs-smoked.length);
     statMoney.textContent=formatMoney(avoided*(setup.pricePerPack/20));
     statCigs.textContent=Math.floor(avoided).toLocaleString("ja-JP")+"本";
     statTime.textContent=formatMinutes(avoided*11);
-    if(smoked.length){
-      var last=new Date(Math.max.apply(null,smoked.map(function(l){return new Date(l.timestamp)})));
-      var sinceH=(now-last)/3600000;
-      heroStreak.textContent=sinceH>=24?("最後の1本から "+Math.floor(sinceH/24)+"日"+Math.floor(sinceH%24)+"時間"):("最後の1本から "+Math.floor(sinceH)+"時間"+Math.floor((sinceH%1)*60)+"分");
+    if(smoked.length&&lastSmokedMs>startDateTime.getTime()){
+      heroStreak.textContent="通算 "+Math.floor(totalMs/86400000)+"日（開始から）・吸った回数 "+smoked.length+"回";
     }else{
       heroStreak.textContent=elapsedDays>=1?"開始から1本も吸っていません":"この調子です";
     }
